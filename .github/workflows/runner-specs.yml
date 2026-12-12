@@ -1,0 +1,50 @@
+name: runner-specs
+
+# Hello-world measurement workflow: print the real specs of the
+# GitHub-hosted runner this job lands on. No third-party actions,
+# no checkout, read-only token.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  specs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Hello and runner identity
+        run: |
+          echo "Hello from a GitHub-hosted runner."
+          date -u +"now (UTC): %Y-%m-%d %H:%M:%S"
+          echo "RUNNER_OS=$RUNNER_OS RUNNER_ARCH=$RUNNER_ARCH"
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          uname -a
+          grep -E '^(PRETTY_NAME|VERSION)=' /etc/os-release
+
+      - name: CPU
+        run: |
+          echo "nproc: $(nproc)"
+          grep -m1 'model name' /proc/cpuinfo
+          lscpu | grep -E '^(Architecture|CPU\(s\)|Thread|Core|Socket|Model name|CPU max MHz|CPU min MHz|Hypervisor vendor|Virtualization type):' || true
+
+      - name: Memory
+        run: |
+          free -m
+          head -5 /proc/meminfo
+
+      - name: Disk
+        run: |
+          df -h / .
+          df -h | head -20
+
+      - name: Toolchain spot-check
+        run: |
+          python3 --version
+          git --version
+          gcc --version | head -1 || true
+          uptime
